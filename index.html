@@ -1,0 +1,66 @@
+<!doctype html><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR Share</title>
+<style>
+:root{color-scheme:light dark}
+body{font:17px system-ui,sans-serif;max-width:30rem;margin:auto;padding:1.25rem;overflow-wrap:anywhere}
+#qr{background:#fff;padding:16px;width:max-content;margin:1rem auto}
+#qr:empty{display:none}
+</style>
+<h1>QR Share</h1>
+<p id="s">Connect aagudhu...</p>
+<div id="qr"></div>
+<p id="link"></p>
+<input type="file" id="f" multiple disabled>
+<ul id="got"></ul>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const other = location.hash.slice(1), peer = new Peer();
+let conn, meta, parts = [], size = 0;
+const say = t => s.textContent = t;
+
+peer.on("open", id => {
+  if (other) return setup(peer.connect(other, {reliable: true, serialization: "raw"}));
+  const url = location.href.split("#")[0] + "#" + id;
+  new QRCode(qr, url);
+  link.textContent = url;
+  say("Innoru device-la scan pannunga, illa link anuppunga.");
+});
+peer.on("connection", c => conn ? c.on("open", () => c.close()) : setup(c));
+peer.on("error", e => say("Error: " + e.type + ". Page-ah refresh pannunga."));
+
+function setup(c) {
+  conn = c;
+  c.on("open", () => { say("Connected. Files select pannunga."); f.disabled = false; qr.innerHTML = link.textContent = ""; });
+  c.on("data", receive);
+  c.on("close", () => { say("Connection cut aachu. Rendu page-um refresh pannunga."); f.disabled = true; });
+}
+
+function receive(d) {
+  if (typeof d === "string") { meta = JSON.parse(d); parts = []; size = 0; }
+  else { parts.push(d); size += d.byteLength; }
+  say("Varudhu: " + meta.name + " " + Math.floor(size / (meta.size || 1) * 100) + "%");
+  if (size < meta.size) return;
+  const a = document.createElement("a"), li = document.createElement("li");
+  a.href = URL.createObjectURL(new Blob(parts));
+  a.download = a.textContent = meta.name;
+  li.append(a); got.append(li); parts = [];
+  say("Vandhuduchu. Save panna file peru-ah thattunga.");
+}
+
+f.onchange = async () => {
+  f.disabled = true;
+  const dc = conn.dataChannel, step = 16384;
+  for (const file of f.files) {
+    conn.send(JSON.stringify({name: file.name, size: file.size}));
+    for (let i = 0; i < file.size && conn.open; i += step) {
+      while (dc.bufferedAmount > 1e6 && conn.open) await new Promise(r => setTimeout(r, 20));
+      conn.send(await file.slice(i, i + step).arrayBuffer());
+      say("Anuppudhu: " + file.name + " " + Math.floor(i / file.size * 100) + "%");
+    }
+  }
+  if (conn.open) { say("Anuppiyaachu. Innoru device-la 100% varra varaikkum page-ah moodaadheenga."); f.disabled = false; }
+  f.value = "";
+};
+</script>
