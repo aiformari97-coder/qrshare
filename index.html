@@ -8,7 +8,7 @@ body{font:17px system-ui,sans-serif;max-width:30rem;margin:auto;padding:1.25rem;
 #qr:empty{display:none}
 </style>
 <h1>QR Share</h1>
-<p id="s">Connect aagudhu...</p>
+<p id="s">Connecting...</p>
 <div id="qr"></div>
 <p id="link"></p>
 <input type="file" id="f" multiple disabled>
@@ -21,32 +21,37 @@ let conn, meta, parts = [], size = 0;
 const say = t => s.textContent = t;
 
 peer.on("open", id => {
-  if (other) return setup(peer.connect(other, {reliable: true, serialization: "raw"}));
+  if (other) { say("Connecting to the PC..."); return setup(peer.connect(other, {reliable: true, serialization: "raw"})); }
   const url = location.href.split("#")[0] + "#" + id;
   new QRCode(qr, url);
   link.textContent = url;
-  say("Innoru device-la scan pannunga, illa link anuppunga.");
+  say("Scan with the other device, or send the link.");
 });
 peer.on("connection", c => conn ? c.on("open", () => c.close()) : setup(c));
-peer.on("error", e => say("Error: " + e.type + ". Page-ah refresh pannunga."));
+peer.on("error", e => say("Error: " + e.type + ". Please refresh the page."));
 
 function setup(c) {
   conn = c;
-  c.on("open", () => { say("Connected. Files select pannunga."); f.disabled = false; qr.innerHTML = link.textContent = ""; });
+  setTimeout(() => {
+    if (c.open) return;
+    const state = c.peerConnection ? c.peerConnection.iceConnectionState : "closed";
+    say("Error: Other device found, but direct connection failed (" + state + "). Check the network.");
+  }, 20000);
+  c.on("open", () => { say("Connected. Select files."); f.disabled = false; qr.innerHTML = link.textContent = ""; });
   c.on("data", receive);
-  c.on("close", () => { say("Connection cut aachu. Rendu page-um refresh pannunga."); f.disabled = true; });
+  c.on("close", () => { say("Connection lost. Restart both sides and scan again."); f.disabled = true; });
 }
 
 function receive(d) {
   if (typeof d === "string") { meta = JSON.parse(d); parts = []; size = 0; }
   else { parts.push(d); size += d.byteLength; }
-  say("Varudhu: " + meta.name + " " + Math.floor(size / (meta.size || 1) * 100) + "%");
+  say("Receiving: " + meta.name + " " + Math.floor(size / (meta.size || 1) * 100) + "%");
   if (size < meta.size) return;
   const a = document.createElement("a"), li = document.createElement("li");
   a.href = URL.createObjectURL(new Blob(parts));
   a.download = a.textContent = meta.name;
   li.append(a); got.append(li); parts = [];
-  say("Vandhuduchu. Save panna file peru-ah thattunga.");
+  say("Received. Tap the file name to save.");
 }
 
 f.onchange = async () => {
@@ -57,10 +62,10 @@ f.onchange = async () => {
     for (let i = 0; i < file.size && conn.open; i += step) {
       while (dc.bufferedAmount > 1e6 && conn.open) await new Promise(r => setTimeout(r, 20));
       conn.send(await file.slice(i, i + step).arrayBuffer());
-      say("Anuppudhu: " + file.name + " " + Math.floor(i / file.size * 100) + "%");
+      say("Sending: " + file.name + " " + Math.floor(i / file.size * 100) + "%");
     }
   }
-  if (conn.open) { say("Anuppiyaachu. Innoru device-la 100% varra varaikkum page-ah moodaadheenga."); f.disabled = false; }
+  if (conn.open) { say("Sent. Keep this page open until the other device shows 100%."); f.disabled = false; }
   f.value = "";
 };
 </script>
