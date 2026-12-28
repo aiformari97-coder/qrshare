@@ -1,18 +1,37 @@
 <!doctype html><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QR Share</title>
+<meta name="theme-color" content="#06161c">
+<title>PILOT QR SHARE</title>
 <style>
-:root{color-scheme:light dark}
-body{font:17px system-ui,sans-serif;max-width:30rem;margin:auto;padding:1.25rem;overflow-wrap:anywhere}
-#qr{background:#fff;padding:16px;width:max-content;margin:1rem auto}
-#qr:empty{display:none}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#f1f5f9;color:#0b2330;font:16px "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere}
+header{background:linear-gradient(#06161c,#123b47);border-bottom:3px solid #14b8a6;color:#fff;text-align:center;padding:22px 12px 18px}
+h1{margin:0;font-size:26px;letter-spacing:3px}
+header p{margin:6px 0 0;color:#99f6e4;font-size:13px;font-weight:600}
+main{flex:1;width:100%;max-width:30rem;margin:auto;padding:16px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 4px 14px rgba(11,35,48,.07)}
+#s{margin:0;padding:12px 14px;background:#ecfdf5;border-left:4px solid #14b8a6;border-radius:6px;font-weight:600}
+#qr{background:#fff;padding:12px;width:max-content;margin:14px auto 0}
+#qr:empty,#link:empty{display:none}
+#link{font-size:12px;color:#64748b;text-align:center;margin:8px 0 0}
+h2{margin:0 0 10px;font-size:12px;color:#64748b;letter-spacing:1px}
+#f{width:100%;padding:14px;border:2px dashed #99f6e4;border-radius:10px;background:#f8fafc;font:inherit;font-size:14px}
+#f::file-selector-button{background:#0f766e;color:#fff;border:0;border-radius:8px;padding:11px 18px;margin-right:10px;font:600 15px "Segoe UI",system-ui,sans-serif}
+#f:disabled{opacity:.5}
+#got{list-style:none;margin:0;padding:0}
+#got li{margin-top:8px}
+#got a{display:block;padding:13px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;color:#0f766e;font-weight:600;text-decoration:none}
+#got a::before{content:"\2B07  "}
+#got:empty::after{content:"No files received yet.";color:#64748b;font-size:14px}
+footer{text-align:center;color:#64748b;font-size:12px;padding:12px}
 </style>
-<h1>QR Share</h1>
-<p id="s">Connecting...</p>
-<div id="qr"></div>
-<p id="link"></p>
-<input type="file" id="f" multiple disabled>
-<ul id="got"></ul>
+<header><h1>PILOT QR SHARE</h1><p>File transfer between Phone and System</p></header>
+<main>
+<div class="card"><p id="s">Connecting...</p><div id="qr"></div><p id="link"></p></div>
+<div class="card"><h2>SEND FILES</h2><input type="file" id="f" multiple disabled></div>
+<div class="card"><h2>RECEIVED FILES</h2><ul id="got"></ul></div>
+</main>
+<footer>Developed By V.Mari Ramachandran - Computer Operator</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
