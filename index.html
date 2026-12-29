@@ -35,14 +35,15 @@ footer{text-align:center;color:#64748b;font-size:12px;padding:12px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-// TURN server details: indha 3 value-a mattum maathunga
-const TURN_HOST = "", TURN_USER = "", TURN_PASS = "";
-const options = TURN_HOST ? {config: {iceServers: [
-  {urls: "stun:stun.l.google.com:19302"},
-  {urls: ["turn:" + TURN_HOST + ":80", "turn:" + TURN_HOST + ":80?transport=tcp", "turns:" + TURN_HOST + ":443?transport=tcp"],
-   username: TURN_USER, credential: TURN_PASS}
-]}} : undefined;
-const other = location.hash.slice(1), peer = new Peer(options);
+// Relay (TURN) servers: paste the "iceServers" list from the Metered dashboard between [ and ]
+const ICE = [
+  {urls: "stun:stun.relay.metered.ca:80"},
+  {urls: "turn:global.relay.metered.ca:80", username: "459cec31575f7bf25d4102ec", credential: "OwwvJ9vXnOdR52ob"},
+  {urls: "turn:global.relay.metered.ca:80?transport=tcp", username: "459cec31575f7bf25d4102ec", credential: "OwwvJ9vXnOdR52ob"},
+  {urls: "turn:global.relay.metered.ca:443", username: "459cec31575f7bf25d4102ec", credential: "OwwvJ9vXnOdR52ob"},
+  {urls: "turns:global.relay.metered.ca:443?transport=tcp", username: "459cec31575f7bf25d4102ec", credential: "OwwvJ9vXnOdR52ob"},
+];
+const other = location.hash.slice(1), peer = new Peer(ICE.length ? {config: {iceServers: ICE}} : undefined);
 let conn, meta, parts = [], size = 0;
 const say = t => s.textContent = t;
 
@@ -62,6 +63,8 @@ function setup(c) {
     if (c.open) return;
     const state = c.peerConnection ? c.peerConnection.iceConnectionState : "closed";
     say("Error: Other device found, but direct connection failed (" + state + "). Check the network.");
+    if (conn === c) conn = null;   // free the slot so the phone can scan again
+    c.close();
   }, 20000);
   c.on("open", () => { say("Connected. Select files."); f.disabled = false; qr.innerHTML = link.textContent = ""; });
   c.on("data", receive);
