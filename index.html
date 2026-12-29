@@ -35,7 +35,14 @@ footer{text-align:center;color:#64748b;font-size:12px;padding:12px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-const other = location.hash.slice(1), peer = new Peer();
+// TURN server details: indha 3 value-a mattum maathunga
+const TURN_HOST = "", TURN_USER = "", TURN_PASS = "";
+const options = TURN_HOST ? {config: {iceServers: [
+  {urls: "stun:stun.l.google.com:19302"},
+  {urls: ["turn:" + TURN_HOST + ":80", "turn:" + TURN_HOST + ":80?transport=tcp", "turns:" + TURN_HOST + ":443?transport=tcp"],
+   username: TURN_USER, credential: TURN_PASS}
+]}} : undefined;
+const other = location.hash.slice(1), peer = new Peer(options);
 let conn, meta, parts = [], size = 0;
 const say = t => s.textContent = t;
 
